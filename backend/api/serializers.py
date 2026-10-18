@@ -1,20 +1,13 @@
-from django.contrib.auth import get_user_model
-from djoser.serializers import UserCreateSerializer, UserSerializer
-from rest_framework import serializers
-
-from recipes.models import (
-    Favorite,
-    Ingredient,
-    Recipe,
-    RecipeIngredient,
-    ShoppingCart,
-    Tag,
-)
-
 import base64
 import uuid
 
+from django.contrib.auth import get_user_model
 from django.core.files.base import ContentFile
+from djoser.serializers import UserCreateSerializer, UserSerializer
+from rest_framework import serializers
+
+from recipes.models import (Favorite, Ingredient, Recipe, RecipeIngredient,
+                            ShoppingCart, Tag)
 
 User = get_user_model()
 
@@ -114,6 +107,7 @@ class RecipeSerializer(serializers.ModelSerializer):
             ).exists()
         return False
 
+
 class RecipeIngredientCreateSerializer(serializers.ModelSerializer):
     """Сериализатор для создания ингредиента в рецепте."""
 
@@ -203,6 +197,7 @@ class RecipeCreateSerializer(serializers.ModelSerializer):
     def to_representation(self, instance):
         """Возвращает данные через RecipeSerializer."""
         return RecipeSerializer(instance, context=self.context).data
+
 
 class RecipeShortSerializer(serializers.ModelSerializer):
     """Краткий сериализатор рецепта."""
