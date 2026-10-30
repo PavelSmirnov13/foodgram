@@ -166,7 +166,10 @@ MEDIA_ROOT = '/app/media/'
 
 CSRF_TRUSTED_ORIGINS = [
     'http://localhost:8000',
+    'http://localhost:8080',
     'http://158.160.197.215:8000',
+    'http://160.5.218.246',
+    'http://160.5.218.246:8080',
     'https://foodgram-pavel.duckdns.org',
 ]
 
