@@ -150,6 +150,18 @@ class RecipeCreateSerializer(serializers.ModelSerializer):
             'image', 'text', 'cooking_time',
         )
 
+    def validate_tags(self, value):
+        """Валидация тегов."""
+        if not value:
+            raise serializers.ValidationError(
+                'Нужен хотя бы один тег.'
+            )
+        if len(value) != len(set(value)):
+            raise serializers.ValidationError(
+                'Теги не должны повторяться.'
+            )
+        return value
+
     def validate(self, data):
         """Валидация ингредиентов и тегов."""
         ingredients = data.get('ingredients')
@@ -187,11 +199,16 @@ class RecipeCreateSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         """Обновление рецепта."""
-        tags = validated_data.pop('tags')
-        ingredients = validated_data.pop('ingredients')
-        instance.tags.set(tags)
-        instance.recipe_ingredients.all().delete()
-        self.create_ingredients(instance, ingredients)
+        tags = validated_data.pop('tags', None)
+        ingredients = validated_data.pop('ingredients', None)
+
+        if tags is not None:
+            instance.tags.set(tags)
+
+        if ingredients is not None:
+            instance.recipe_ingredients.all().delete()
+            self.create_ingredients(instance, ingredients)
+
         return super().update(instance, validated_data)
 
     def to_representation(self, instance):
@@ -234,8 +251,15 @@ class SubscriptionSerializer(UserSerializer):
 class AvatarSerializer(serializers.ModelSerializer):
     """Сериализатор аватара."""
 
-    avatar = Base64ImageField(required=True)
+    avatar = serializers.ImageField(required=True)
 
     class Meta:
         model = User
         fields = ('avatar',)
+
+    def validate(self, attrs):
+        if 'avatar' not in attrs:
+            raise serializers.ValidationError(
+                {'avatar': 'Это поле обязательно.'}
+            )
+        return attrs
