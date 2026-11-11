@@ -1,6 +1,6 @@
 from django_filters import rest_framework as filters
 
-from recipes.models import Ingredient, Recipe
+from recipes.models import Ingredient, Recipe, Tag
 
 
 class IngredientFilter(filters.FilterSet):
@@ -23,11 +23,10 @@ class RecipeFilter(filters.FilterSet):
         method='filter_is_in_shopping_cart'
     )
     author = filters.NumberFilter(field_name='author__id')
-    tags = filters.AllValuesMultipleFilter(field_name='tags__slug')
 
     class Meta:
         model = Recipe
-        fields = ('author', 'tags', 'is_favorited', 'is_in_shopping_cart')
+        fields = ('author', 'is_favorited', 'is_in_shopping_cart')
 
     def filter_is_favorited(self, queryset, name, value):
         if value and self.request.user.is_authenticated:
@@ -41,8 +40,18 @@ class RecipeFilter(filters.FilterSet):
 
     def filter_queryset(self, queryset):
         queryset = super().filter_queryset(queryset)
+
         tags = self.request.query_params.getlist('tags')
         if tags:
+            tag_list = []
             for tag in tags:
-                queryset = queryset.filter(tags__slug=tag)
+                tag_list.extend(tag.split(','))
+
+            all_tags_count = Tag.objects.count()
+
+            if len(tag_list) == all_tags_count:
+                return queryset
+
+            queryset = queryset.filter(tags__slug__in=tag_list).distinct()
+
         return queryset
