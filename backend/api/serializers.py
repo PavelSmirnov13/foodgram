@@ -141,7 +141,7 @@ class RecipeCreateSerializer(serializers.ModelSerializer):
     )
     ingredients = RecipeIngredientCreateSerializer(
         many=True, allow_empty=False
-        )
+    )
     image = Base64ImageField()
 
     class Meta:
@@ -161,7 +161,7 @@ class RecipeCreateSerializer(serializers.ModelSerializer):
 
     def validate_ingredients(self, ingredients):
         """Валидация ингредиентов (проверка на дубликаты)."""
-        ingredient_ids = [item['id'] for item in ingredients]
+        ingredient_ids = [item['ingredient'].id for item in ingredients]
         if len(ingredient_ids) != len(set(ingredient_ids)):
             raise serializers.ValidationError(
                 'Ингредиенты не должны повторяться'
