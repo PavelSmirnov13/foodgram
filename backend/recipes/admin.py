@@ -4,20 +4,23 @@ from .models import (Favorite, Ingredient, Recipe, RecipeIngredient,
                      ShoppingCart, Tag)
 
 
+class BaseNameAdmin(admin.ModelAdmin):
+    """Базовый админ-класс с поиском по названию."""
+    search_fields = ('name',)
+
+
 @admin.register(Tag)
-class TagAdmin(admin.ModelAdmin):
+class TagAdmin(BaseNameAdmin):
     """Админка тегов."""
 
     list_display = ('id', 'name', 'slug')
-    search_fields = ('name',)
 
 
 @admin.register(Ingredient)
-class IngredientAdmin(admin.ModelAdmin):
+class IngredientAdmin(BaseNameAdmin):
     """Админка ингредиентов."""
 
     list_display = ('id', 'name', 'measurement_unit')
-    search_fields = ('name',)
 
 
 class RecipeIngredientInline(admin.TabularInline):
@@ -37,8 +40,15 @@ class RecipeAdmin(admin.ModelAdmin):
     inlines = (RecipeIngredientInline,)
 
     @admin.display(description='В избранном')
-    def favorites_count(self, obj):
-        return obj.favorites.count()
+    def favorites_count(self, recipe):
+        return recipe.favorites.count()
+
+
+@admin.register(RecipeIngredient)
+class RecipeIngredientAdmin(admin.ModelAdmin):
+    """Админка ингредиентов в рецептах."""
+
+    list_display = ('id', 'recipe', 'ingredient', 'amount')
 
 
 @admin.register(Favorite)

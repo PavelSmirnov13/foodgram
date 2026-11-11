@@ -7,7 +7,6 @@ class IngredientFilter(filters.FilterSet):
     """Фильтр ингредиентов."""
 
     name = filters.CharFilter(
-        field_name='name',
         lookup_expr='istartswith',
     )
 
@@ -32,10 +31,18 @@ class RecipeFilter(filters.FilterSet):
 
     def filter_is_favorited(self, queryset, name, value):
         if value and self.request.user.is_authenticated:
-            return queryset.filter(favorites__user=self.request.user)
+            return queryset.filter(favorites__user_id=self.request.user.pk)
         return queryset
 
     def filter_is_in_shopping_cart(self, queryset, name, value):
         if value and self.request.user.is_authenticated:
-            return queryset.filter(shopping_cart__user=self.request.user)
+            return queryset.filter(shopping_cart__user_id=self.request.user.pk)
+        return queryset
+
+    def filter_queryset(self, queryset):
+        queryset = super().filter_queryset(queryset)
+        tags = self.request.query_params.getlist('tags')
+        if tags:
+            for tag in tags:
+                queryset = queryset.filter(tags__slug=tag)
         return queryset
