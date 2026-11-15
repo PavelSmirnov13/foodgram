@@ -40,9 +40,10 @@ class UserSerializer(UserSerializer):
 
     def get_is_subscribed(self, user):
         request = self.context.get('request')
-        if request and request.user.is_authenticated:
-            return request.user.follower.filter(author=user).exists()
-        return False
+        return (
+            request and request.user.is_authenticated
+            and request.user.follower.filter(author=user).exists()
+        )
 
 
 class UserCreateSerializer(UserCreateSerializer):
@@ -92,17 +93,11 @@ class RecipeSerializer(serializers.ModelSerializer):
 
     def get_is_favorited(self, recipe):
         request = self.context.get('request')
-        if request and request.user.is_authenticated:
-            return recipe.favorites.filter(user_id=request.user.pk).exists()
-        return False
+        return recipe.favorites.filter(user_id=request.user.pk).exists()
 
     def get_is_in_shopping_cart(self, recipe):
         request = self.context.get('request')
-        if request and request.user.is_authenticated:
-            return recipe.shopping_cart.filter(
-                user_id=request.user.pk
-            ).exists()
-        return False
+        return recipe.shopping_cart.filter(user_id=request.user.pk).exists()
 
 
 class RecipeIngredientCreateSerializer(serializers.ModelSerializer):
@@ -125,7 +120,8 @@ class Base64ImageField(serializers.ImageField):
         if isinstance(data, str) and data.startswith('data:image'):
             format, imgstr = data.split(';base64,')
             ext = format.split('/')[-1]
-            image_name = f'{uuid.uuid4()}.{ext}'
+            unique_id = uuid.uuid4()
+            image_name = f'{unique_id}.{ext}'
             data = ContentFile(
                 base64.b64decode(imgstr),
                 name=image_name,
@@ -230,6 +226,16 @@ class SubscriptionSerializer(UserSerializer):
             'is_subscribed', 'recipes', 'recipes_count', 'avatar',
         )
 
+    def validate(self, attrs):
+        """Валидация подписки (нельзя подписаться на себя)."""
+        request = self.context.get('request')
+        author = self.instance
+        if request and request.user == author:
+            raise serializers.ValidationError(
+                'Нельзя подписаться на себя.'
+            )
+        return attrs
+
     def get_recipes(self, user):
         request = self.context.get('request')
         recipes_limit = request.query_params.get('recipes_limit')
@@ -246,15 +252,8 @@ class SubscriptionSerializer(UserSerializer):
 class AvatarSerializer(serializers.ModelSerializer):
     """Сериализатор аватара."""
 
-    avatar = Base64ImageField(required=True)
+    avatar = Base64ImageField()
 
     class Meta:
         model = User
         fields = ('avatar',)
-
-    def validate(self, attrs):
-        if 'avatar' not in attrs:
-            raise serializers.ValidationError(
-                {'avatar': 'Это поле обязательно.'}
-            )
-        return attrs

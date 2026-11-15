@@ -6,6 +6,7 @@ from .models import (Favorite, Ingredient, Recipe, RecipeIngredient,
 
 class BaseNameAdmin(admin.ModelAdmin):
     """Базовый админ-класс с поиском по названию."""
+
     search_fields = ('name',)
 
 

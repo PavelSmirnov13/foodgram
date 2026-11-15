@@ -136,13 +136,16 @@ class RecipeIngredient(models.Model):
 
 class BaseUserRecipeRelation(models.Model):
     """Абстрактная модель для связи пользователя и рецепта."""
+
     user = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
+        verbose_name='Пользователь',
     )
     recipe = models.ForeignKey(
         Recipe,
         on_delete=models.CASCADE,
+        verbose_name='Рецепт',
     )
 
     class Meta:

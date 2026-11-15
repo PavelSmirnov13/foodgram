@@ -21,7 +21,8 @@ from .filters import IngredientFilter, RecipeFilter
 from .permissions import IsAuthorOrReadOnly
 from .serializers import (AvatarSerializer, IngredientSerializer,
                           RecipeCreateSerializer, RecipeSerializer,
-                          TagSerializer, UserSerializer)
+                          SubscriptionSerializer, TagSerializer,
+                          UserSerializer)
 
 User = get_user_model()
 
@@ -177,9 +178,33 @@ class UserViewSet(CreateDestroyMixin, DjoserUserViewSet):
     def subscribe(self, request, id=None):
         """Подписка/отписка."""
         author = get_object_or_404(User, pk=id)
-        if request.method == 'POST' and author == request.user:
-            raise serializers.ValidationError('Нельзя подписаться на себя.')
-        return self._add_or_remove(Subscription, request.user, author=author)
+
+        if request.method == 'POST':
+            serializer = SubscriptionSerializer(
+                author,
+                data={'author': author.id}, context={'request': request}
+            )
+            serializer.is_valid(raise_exception=True)
+
+            _, created = Subscription.objects.get_or_create(
+                user=request.user, author=author
+            )
+            if not created:
+                raise serializers.ValidationError('Вы уже подписаны.')
+
+            return Response(
+                SubscriptionSerializer(
+                    author, context={'request': request}
+                ).data,
+                status=status.HTTP_201_CREATED,
+            )
+
+        deleted, _ = Subscription.objects.filter(
+            user=request.user, author=author
+        ).delete()
+        if not deleted:
+            raise serializers.ValidationError('Вы не подписаны.')
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(
         detail=False,

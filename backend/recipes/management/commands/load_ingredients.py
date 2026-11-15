@@ -29,8 +29,6 @@ class Command(BaseCommand):
             ingredients, ignore_conflicts=True
         )
 
-        self.stdout.write(
-            self.style.SUCCESS(
-                f'Загружено ингредиентов: {len(ingredients)}'
-            )
-        )
+        count = len(ingredients)
+        message = f'Загружено ингредиентов: {count}'
+        self.stdout.write(self.style.SUCCESS(message))
