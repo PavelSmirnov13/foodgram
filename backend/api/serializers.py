@@ -226,16 +226,6 @@ class SubscriptionSerializer(UserSerializer):
             'is_subscribed', 'recipes', 'recipes_count', 'avatar',
         )
 
-    def validate(self, attrs):
-        """Валидация подписки (нельзя подписаться на себя)."""
-        request = self.context.get('request')
-        author = self.instance
-        if request and request.user == author:
-            raise serializers.ValidationError(
-                'Нельзя подписаться на себя.'
-            )
-        return attrs
-
     def get_recipes(self, user):
         request = self.context.get('request')
         recipes_limit = request.query_params.get('recipes_limit')
@@ -247,6 +237,23 @@ class SubscriptionSerializer(UserSerializer):
             except (ValueError, TypeError):
                 pass
         return RecipeShortSerializer(recipes, many=True).data
+
+
+class SubscriptionCreateSerializer(serializers.Serializer):
+    """Сериализатор для создания подписки (валидация)."""
+
+    author = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.all()
+    )
+
+    def validate_author(self, author):
+        """Проверка, что нельзя подписаться на себя."""
+        request = self.context.get('request')
+        if request and request.user == author:
+            raise serializers.ValidationError(
+                'Нельзя подписаться на себя.'
+            )
+        return author
 
 
 class AvatarSerializer(serializers.ModelSerializer):
