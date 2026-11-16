@@ -7,6 +7,7 @@ from djoser.serializers import UserCreateSerializer, UserSerializer
 from rest_framework import serializers
 
 from recipes.models import Ingredient, Recipe, RecipeIngredient, Tag
+from users.models import Subscription
 
 User = get_user_model()
 
@@ -240,7 +241,7 @@ class SubscriptionSerializer(UserSerializer):
 
 
 class SubscriptionCreateSerializer(serializers.Serializer):
-    """Сериализатор для создания подписки (валидация)."""
+    """Сериализатор для создания подписки."""
 
     author = serializers.PrimaryKeyRelatedField(
         queryset=User.objects.all()
@@ -254,6 +255,17 @@ class SubscriptionCreateSerializer(serializers.Serializer):
                 'Нельзя подписаться на себя.'
             )
         return author
+
+    def create(self, validated_data):
+        """Создание подписки."""
+        request = self.context.get('request')
+        author = validated_data['author']
+        subscription, created = Subscription.objects.get_or_create(
+            user=request.user, author=author
+        )
+        if not created:
+            raise serializers.ValidationError('Вы уже подписаны.')
+        return subscription
 
 
 class AvatarSerializer(serializers.ModelSerializer):

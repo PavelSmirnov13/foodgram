@@ -126,8 +126,8 @@ class RecipeViewSet(CreateDestroyMixin, viewsets.ModelViewSet):
         text = 'Список покупок:\n\n'
         text += '\n'.join(
             (
-                f'{index}. {item["name"]} — {item["total"]} '
-                f'{item["measurement_unit"]}'
+                f'{index}. {item.get("name", "")} — {item.get("total", 0)} '
+                f'{item.get("measurement_unit", "")}'
             )
             for index, item in enumerate(ingredients, 1)
         )
@@ -185,13 +185,7 @@ class UserViewSet(CreateDestroyMixin, DjoserUserViewSet):
                 context={'request': request}
             )
             serializer.is_valid(raise_exception=True)
-
-            _, created = Subscription.objects.get_or_create(
-                user=request.user, author=author
-            )
-            if not created:
-                raise serializers.ValidationError('Вы уже подписаны.')
-
+            serializer.save()
             return Response(
                 SubscriptionSerializer(
                     author, context={'request': request}
@@ -199,9 +193,7 @@ class UserViewSet(CreateDestroyMixin, DjoserUserViewSet):
                 status=status.HTTP_201_CREATED,
             )
 
-        deleted, _ = Subscription.objects.filter(
-            user=request.user, author=author
-        ).delete()
+        deleted, _ = request.user.follower.filter(author=author).delete()
         if not deleted:
             raise serializers.ValidationError('Вы не подписаны.')
         return Response(status=status.HTTP_204_NO_CONTENT)
