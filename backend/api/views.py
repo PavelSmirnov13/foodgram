@@ -37,11 +37,11 @@ class CreateDestroyMixin:
                 kwargs['recipe'] = recipe
             if author is not None:
                 kwargs['author'] = author
-            _, created = model.objects.get_or_create(**kwargs)
-            if not created:
+            if model.objects.filter(**kwargs).exists():
                 raise serializers.ValidationError(
                     'Объект уже добавлен.'
                 )
+            model.objects.create(**kwargs)
             return Response(status=status.HTTP_201_CREATED)
 
         kwargs = {'user': user}
