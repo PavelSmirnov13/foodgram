@@ -46,6 +46,7 @@
 4. Выполните миграции и загрузите данные:
    docker compose exec backend python manage.py migrate
    docker compose exec backend python manage.py load_ingredients
+   docker compose exec backend python manage.py load_tags
    docker compose exec backend python manage.py collectstatic --noinput
 
 5. Создайте суперпользователя:
@@ -53,6 +54,14 @@
 
 6. Проект доступен по адресу: http://localhost:8000
    Админ-панель: http://localhost:8000/admin/
+
+7. Получить токен:
+   POST /api/auth/token/login/
+   {
+   "email": "user@example.com",
+   "password": "..."
+   }
+
 
 ## 🔗 Примеры запросов к API
 
@@ -85,9 +94,16 @@
 5. Скачать список покупок:
    GET /api/recipes/download_shopping_cart/
 
+## 👀 Как посмотреть проект
+
+Сайт: http://51.250.4.176
+
+Админ-панель: http://51.250.4.176/admin/
+Логин администратора: Admin
+Пароль администратора: <пароль из test.yaml>
+
+Тестовый пользователь: chef1 / foodgram2025
 ## 👨‍💻 Автор
 **Павел Смирнов** — https://github.com/PavelSmirnov13
-сайт доступен по IP:
-http://51.250.4.176
 ---
 *Проект выполнен в рамках обучения на Яндекс Практикуме.*
