@@ -20,8 +20,9 @@ from .filters import IngredientFilter, RecipeFilter
 from .permissions import IsAuthorOrReadOnly
 from .serializers import (AvatarSerializer, IngredientSerializer,
                           RecipeCreateSerializer, RecipeSerializer,
-                          SubscriptionCreateSerializer, SubscriptionSerializer,
-                          TagSerializer, UserSerializer, RecipeShortSerializer)
+                          RecipeShortSerializer, SubscriptionCreateSerializer,
+                          SubscriptionSerializer, TagSerializer,
+                          UserSerializer)
 
 User = get_user_model()
 
@@ -174,7 +175,10 @@ class UserViewSet(CreateDestroyMixin, DjoserUserViewSet):
             serializer.is_valid(raise_exception=True)
             serializer.save()
             return Response(
-                SubscriptionSerializer(author, context={'request': request}).data,
+                SubscriptionSerializer(
+                    author,
+                    context={'request': request}
+                ).data,
                 status=status.HTTP_201_CREATED,
             )
 
