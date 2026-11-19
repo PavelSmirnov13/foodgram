@@ -15,7 +15,10 @@ class Command(BaseCommand):
             ('Ужин', 'dinner', '#68C7D6'),
         ]
         Tag.objects.bulk_create(
-            (Tag(name=name, slug=slug, color=color) for name, slug, color in tags),
+            (
+                Tag(name=name, slug=slug, color=color)
+                for name, slug, color in tags
+            ),
             ignore_conflicts=True,
         )
 
