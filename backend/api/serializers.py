@@ -167,14 +167,14 @@ class RecipeCreateSerializer(serializers.ModelSerializer):
 
     def create_ingredients(self, recipe, ingredients):
         """Создание связей ингредиентов."""
-        RecipeIngredient.objects.bulk_create([
+        RecipeIngredient.objects.bulk_create(
             RecipeIngredient(
                 recipe=recipe,
-                ingredient=item['id'],
+                ingredient=item['ingredient'],
                 amount=item['amount'],
             )
             for item in ingredients
-        ])
+        )
 
     def create(self, validated_data):
         """Создание рецепта."""

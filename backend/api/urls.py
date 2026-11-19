@@ -1,4 +1,5 @@
 from django.urls import include, path
+from django.views.generic import RedirectView
 from rest_framework.routers import DefaultRouter
 
 from .views import IngredientViewSet, RecipeViewSet, TagViewSet, UserViewSet
@@ -13,8 +14,8 @@ urlpatterns = [
     path('', include(router.urls)),
     path('auth/', include('djoser.urls.authtoken')),
     path(
-        'recipes/<int:pk>/link/',
-        RecipeViewSet.as_view({'get': 'get_link'}),
-        name='recipe-short-link'
+        's/<int:pk>/',
+        RedirectView.as_view(url='/recipes/%(pk)s/'),
+        name='recipe-short-link',
     ),
 ]

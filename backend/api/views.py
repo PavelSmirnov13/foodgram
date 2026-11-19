@@ -21,7 +21,7 @@ from .permissions import IsAuthorOrReadOnly
 from .serializers import (AvatarSerializer, IngredientSerializer,
                           RecipeCreateSerializer, RecipeSerializer,
                           SubscriptionCreateSerializer, SubscriptionSerializer,
-                          TagSerializer, UserSerializer)
+                          TagSerializer, UserSerializer, RecipeShortSerializer)
 
 User = get_user_model()
 
@@ -30,30 +30,28 @@ class CreateDestroyMixin:
     """Миксин для добавления/удаления связи (избранное, корзина, подписка)."""
 
     def _add_or_remove(self, model, user, recipe=None, author=None):
-        """Общая логика добавления/удаления."""
-        if self.request.method == 'POST':
-            kwargs = {'user': user}
-            if recipe is not None:
-                kwargs['recipe'] = recipe
-            if author is not None:
-                kwargs['author'] = author
-            if model.objects.filter(**kwargs).exists():
-                raise serializers.ValidationError(
-                    'Объект уже добавлен.'
-                )
-            model.objects.create(**kwargs)
-            return Response(status=status.HTTP_201_CREATED)
-
-        kwargs = {'user': user}
+        kwargs = {}
         if recipe is not None:
             kwargs['recipe'] = recipe
         if author is not None:
             kwargs['author'] = author
-        deleted, _ = model.objects.filter(**kwargs).delete()
+
+        if self.request.method == 'POST':
+            if model.objects.filter(user=user, **kwargs).exists():
+                raise serializers.ValidationError('Объект уже добавлен.')
+            model.objects.create(user=user, **kwargs)
+            if recipe is not None:
+                return Response(
+                    RecipeShortSerializer(
+                        recipe, context={'request': self.request}
+                    ).data,
+                    status=status.HTTP_201_CREATED,
+                )
+            return Response(status=status.HTTP_201_CREATED)
+
+        deleted, _ = model.objects.filter(user=user, **kwargs).delete()
         if not deleted:
-            raise serializers.ValidationError(
-                'Объекта нет в списке.'
-            )
+            raise serializers.ValidationError('Объекта нет в списке.')
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -122,14 +120,14 @@ class RecipeViewSet(CreateDestroyMixin, viewsets.ModelViewSet):
             measurement_unit=F('ingredient__measurement_unit'),
         ).annotate(total=Sum('amount')).order_by('name')
 
-        text = 'Список покупок:\n\n'
-        text += '\n'.join(
-            (
-                f'{index}. {item.get("name", "")} — {item.get("total", 0)} '
-                f'{item.get("measurement_unit", "")}'
-            )
-            for index, item in enumerate(ingredients, 1)
-        )
+        lines = ['Список покупок:', '']
+        for index, item in enumerate(ingredients, 1):
+            name = item['name']
+            unit = item['measurement_unit']
+            total = item['total']
+            lines.append(f'{index}. {name} — {total} {unit}')
+        text = '\n'.join(lines)
+
         file = io.BytesIO(text.encode('utf-8'))
         return FileResponse(
             file,
@@ -138,11 +136,7 @@ class RecipeViewSet(CreateDestroyMixin, viewsets.ModelViewSet):
             content_type='text/plain',
         )
 
-    @action(
-        detail=True,
-        methods=('get',),
-        permission_classes=(IsAuthenticated,),
-    )
+    @action(detail=True, url_path='get-link')
     def get_link(self, request, pk=None):
         """Короткая ссылка на рецепт."""
         recipe = self.get_object()
@@ -169,26 +163,18 @@ class UserViewSet(CreateDestroyMixin, DjoserUserViewSet):
         serializer = self.get_serializer(page, many=True)
         return self.get_paginated_response(serializer.data)
 
-    @action(
-        detail=True,
-        methods=('post', 'delete'),
-        permission_classes=(IsAuthenticated,),
-    )
+    @action(detail=True, methods=('post', 'delete'))
     def subscribe(self, request, id=None):
         """Подписка/отписка."""
         author = get_object_or_404(User, pk=id)
-
         if request.method == 'POST':
             serializer = SubscriptionCreateSerializer(
-                data={'author': author.id},
-                context={'request': request}
+                data={'author': author.id}, context={'request': request}
             )
             serializer.is_valid(raise_exception=True)
             serializer.save()
             return Response(
-                SubscriptionSerializer(
-                    author, context={'request': request}
-                ).data,
+                SubscriptionSerializer(author, context={'request': request}).data,
                 status=status.HTTP_201_CREATED,
             )
 
