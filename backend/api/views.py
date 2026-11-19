@@ -164,7 +164,11 @@ class UserViewSet(CreateDestroyMixin, DjoserUserViewSet):
         serializer = self.get_serializer(page, many=True)
         return self.get_paginated_response(serializer.data)
 
-    @action(detail=True, methods=('post', 'delete'))
+    @action(
+        detail=True,
+        methods=('post', 'delete'),
+        permission_classes=(IsAuthenticated,),
+    )
     def subscribe(self, request, id=None):
         """Подписка/отписка."""
         author = get_object_or_404(User, pk=id)
