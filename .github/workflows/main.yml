@@ -74,7 +74,7 @@ jobs:
           push: true
           tags: ${{ secrets.DOCKER_USERNAME }}/foodgram_gateway:latest
 
-    deploy:
+  deploy:
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
     needs: build_and_push_to_docker_hub
@@ -101,5 +101,5 @@ jobs:
             sudo docker compose -f docker-compose.production.yml down
             sudo docker compose -f docker-compose.production.yml up -d
             sudo docker compose -f docker-compose.production.yml exec -T backend python manage.py migrate
-            sudo docker compose -f docker-compose.production.yml collectstatic --noinput 2>/dev/null || \
             sudo docker compose -f docker-compose.production.yml exec -T backend python manage.py collectstatic --noinput
+            sudo docker compose -f docker-compose.production.yml exec -T backend cp -r /app/collected_static/. /backend_static/static/
