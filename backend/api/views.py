@@ -109,7 +109,6 @@ class RecipeViewSet(CreateDestroyMixin, viewsets.ModelViewSet):
 
     @action(
         detail=False,
-        methods=('get',),
         permission_classes=(IsAuthenticated,),
     )
     def download_shopping_cart(self, request):
@@ -121,13 +120,16 @@ class RecipeViewSet(CreateDestroyMixin, viewsets.ModelViewSet):
             measurement_unit=F('ingredient__measurement_unit'),
         ).annotate(total=Sum('amount')).order_by('name')
 
-        lines = ['Список покупок:', '']
-        for index, item in enumerate(ingredients, 1):
-            name = item['name']
-            unit = item['measurement_unit']
-            total = item['total']
-            lines.append(f'{index}. {name} — {total} {unit}')
-        text = '\n'.join(lines)
+        text = '\n'.join((
+            'Список покупок:',
+            '',
+            *(
+                f'{index}. {item["name"]} — '
+                f'{item["total"]} {item["measurement_unit"]}'
+                for index, item
+                in enumerate(ingredients, 1)
+            ),
+        ))
 
         file = io.BytesIO(text.encode('utf-8'))
         return FileResponse(
@@ -137,7 +139,7 @@ class RecipeViewSet(CreateDestroyMixin, viewsets.ModelViewSet):
             content_type='text/plain',
         )
 
-    @action(detail=True, url_path='get-link')
+    @action(detail=True)
     def get_link(self, request, pk=None):
         """Короткая ссылка на рецепт."""
         recipe = self.get_object()
@@ -154,14 +156,17 @@ class UserViewSet(CreateDestroyMixin, DjoserUserViewSet):
 
     @action(
         detail=False,
-        methods=('get',),
         permission_classes=(IsAuthenticated,),
     )
     def subscriptions(self, request):
         """Мои подписки."""
         authors = User.objects.filter(following__user=request.user)
         page = self.paginate_queryset(authors)
-        serializer = self.get_serializer(page, many=True)
+        serializer = SubscriptionSerializer(
+            page,
+            many=True,
+            context=self.get_serializer_context(),
+        )
         return self.get_paginated_response(serializer.data)
 
     @action(
@@ -209,7 +214,8 @@ class UserViewSet(CreateDestroyMixin, DjoserUserViewSet):
             serializer.save()
             return Response(serializer.data)
 
-        user.avatar.delete()
-        user.avatar = None
-        user.save()
+        if user.avatar:
+            user.avatar.delete()
+            user.avatar = None
+            user.save()
         return Response(status=status.HTTP_204_NO_CONTENT)

@@ -65,8 +65,6 @@ class Recipe(models.Model):
     image = models.ImageField(
         'Картинка',
         upload_to='recipes/images/',
-        null=True,
-        blank=True,
     )
     text = models.TextField(
         'Описание',

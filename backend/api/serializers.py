@@ -139,7 +139,7 @@ class RecipeCreateSerializer(serializers.ModelSerializer):
     ingredients = RecipeIngredientCreateSerializer(
         many=True, allow_empty=False
     )
-    image = Base64ImageField()
+    image = Base64ImageField(required=False)
 
     class Meta:
         model = Recipe
@@ -147,6 +147,14 @@ class RecipeCreateSerializer(serializers.ModelSerializer):
             'id', 'tags', 'ingredients', 'name',
             'image', 'text', 'cooking_time',
         )
+
+    def validate(self, attrs):
+        """Картинка обязательна при создании рецепта."""
+        if self.instance is None and not attrs.get('image'):
+            raise serializers.ValidationError(
+                {'image': 'Это поле обязательно для заполнения.'}
+            )
+        return attrs
 
     def validate_tags(self, tags):
         """Валидация тегов (проверка на дубликаты)."""
@@ -188,6 +196,8 @@ class RecipeCreateSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         """Обновление рецепта."""
+        if not validated_data.get('image'):
+            validated_data.pop('image', None)
         tags = validated_data.pop('tags', None)
         ingredients = validated_data.pop('ingredients', None)
 
