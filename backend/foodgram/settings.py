@@ -63,9 +63,8 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticatedOrReadOnly',
     ],
-    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.LimitOffsetPagination',
     'PAGE_SIZE': 6,
-
 }
 
 DJOSER = {
@@ -128,6 +127,7 @@ DATABASES = {
 }
 
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators
 
@@ -168,9 +168,9 @@ MEDIA_ROOT = '/app/media/'
 CSRF_TRUSTED_ORIGINS = [
     'http://localhost:8000',
     'http://localhost:8080',
-    'http://158.160.197.215:8000',
-    'http://160.5.218.246',
-    'http://160.5.218.246:8080',
+    'http://84.201.156.217',
+    'http://84.201.156.217:8000',
+    'http://84.201.156.217:8080',
     'https://foodgram-pavel.duckdns.org',
 ]
 

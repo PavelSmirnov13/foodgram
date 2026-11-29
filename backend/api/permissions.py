@@ -1,7 +1,7 @@
 from rest_framework import permissions
 
 
-class IsAuthorOrReadOnly(permissions.BasePermission):
+class IsAuthorOrAdminOrReadOnly(permissions.BasePermission):
     """Автор или админ — на изменение, остальные — только чтение."""
 
     def has_object_permission(self, request, view, obj):

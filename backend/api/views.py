@@ -18,7 +18,7 @@ from recipes.models import (Favorite, Ingredient, Recipe, RecipeIngredient,
 from users.models import Subscription
 
 from .filters import IngredientFilter, RecipeFilter
-from .permissions import IsAuthorOrReadOnly
+from .permissions import IsAuthorOrAdminOrReadOnly
 from .serializers import (AvatarSerializer, IngredientSerializer,
                           RecipeCreateSerializer, RecipeSerializer,
                           RecipeShortSerializer, SubscriptionCreateSerializer,
@@ -79,7 +79,7 @@ class RecipeViewSet(CreateDestroyMixin, viewsets.ModelViewSet):
     """Вьюсет рецептов."""
 
     queryset = Recipe.objects.all()
-    permission_classes = (IsAuthenticatedOrReadOnly, IsAuthorOrReadOnly)
+    permission_classes = (IsAuthenticatedOrReadOnly, IsAuthorOrAdminOrReadOnly)
     filter_backends = (DjangoFilterBackend,)
     filterset_class = RecipeFilter
 
@@ -121,17 +121,14 @@ class RecipeViewSet(CreateDestroyMixin, viewsets.ModelViewSet):
             measurement_unit=F('ingredient__measurement_unit'),
         ).annotate(total=Sum('amount')).order_by('name')
 
-        text = '\n'.join((
-            'Список покупок:',
-            '',
-            *(
-                f'{index}. {item["name"]} — '
-                f'{item["total"]} {item["measurement_unit"]}'
-                for index, item
-                in enumerate(ingredients, 1)
-            ),
-        ))
+        lines = ['Список покупок:', '']
+        for index, item in enumerate(ingredients, 1):
+            name = item['name']
+            total = item['total']
+            unit = item['measurement_unit']
+            lines.append(f'{index}. {name} — {total} {unit}')
 
+        text = '\n'.join(lines)
         file = io.BytesIO(text.encode('utf-8'))
         return FileResponse(
             file,
@@ -172,29 +169,37 @@ class UserViewSet(CreateDestroyMixin, DjoserUserViewSet):
 
     @action(
         detail=True,
-        methods=('post', 'delete'),
+        methods=('post',),
         permission_classes=(IsAuthenticated,),
     )
     def subscribe(self, request, id=None):
-        """Подписка/отписка."""
+        """Подписка на автора."""
         author = get_object_or_404(User, pk=id)
-        if request.method == 'POST':
-            serializer = SubscriptionCreateSerializer(
-                data={'author': author.id}, context={'request': request}
-            )
-            serializer.is_valid(raise_exception=True)
-            serializer.save()
-            return Response(
-                SubscriptionSerializer(
-                    author,
-                    context={'request': request}
-                ).data,
-                status=status.HTTP_201_CREATED,
-            )
+        serializer = SubscriptionCreateSerializer(
+            data={'author': author.id}, context={'request': request}
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(
+            SubscriptionSerializer(
+                author,
+                context={'request': request}
+            ).data,
+            status=status.HTTP_201_CREATED,
+        )
 
-        get_object_or_404(
+    @action(
+        detail=True,
+        methods=('delete',),
+        permission_classes=(IsAuthenticated,),
+    )
+    def unsubscribe(self, request, id=None):
+        """Отписка от автора."""
+        author = get_object_or_404(User, pk=id)
+        subscription = get_object_or_404(
             Subscription, user=request.user, author=author
-        ).delete()
+        )
+        subscription.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(
