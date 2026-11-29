@@ -15,6 +15,7 @@ from rest_framework.response import Response
 
 from recipes.models import (Favorite, Ingredient, Recipe, RecipeIngredient,
                             ShoppingCart, Tag)
+from users.models import Subscription
 
 from .filters import IngredientFilter, RecipeFilter
 from .permissions import IsAuthorOrReadOnly
@@ -191,9 +192,9 @@ class UserViewSet(CreateDestroyMixin, DjoserUserViewSet):
                 status=status.HTTP_201_CREATED,
             )
 
-        deleted, _ = request.user.follower.filter(author=author).delete()
-        if not deleted:
-            raise serializers.ValidationError('Вы не подписаны.')
+        get_object_or_404(
+            Subscription, user=request.user, author=author
+        ).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(

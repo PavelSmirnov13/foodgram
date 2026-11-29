@@ -186,29 +186,31 @@ class RecipeCreateSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         """Создание рецепта."""
-        tags = validated_data.pop('tags')
-        ingredients = validated_data.pop('ingredients')
+        data = dict(validated_data)
+        tags = data.pop('tags')
+        ingredients = data.pop('ingredients')
         author = self.context.get('request').user
-        recipe = super().create({**validated_data, 'author': author})
+        recipe = super().create({**data, 'author': author})
         recipe.tags.set(tags)
         self.create_ingredients(recipe, ingredients)
         return recipe
 
     def update(self, instance, validated_data):
         """Обновление рецепта."""
-        if not validated_data.get('image'):
-            validated_data.pop('image', None)
-        tags = validated_data.pop('tags', None)
-        ingredients = validated_data.pop('ingredients', None)
+        data = dict(validated_data)
+        if not data.get('image'):
+            data.pop('image', None)
+        tags = data.pop('tags', None)
+        ingredients = data.pop('ingredients', None)
 
         if tags is not None:
             instance.tags.set(tags)
 
         if ingredients is not None:
-            instance.recipe_ingredients.clear()
+            instance.recipe_ingredients.all().delete()
             self.create_ingredients(instance, ingredients)
 
-        return super().update(instance, validated_data)
+        return super().update(instance, data)
 
     def to_representation(self, instance):
         """Возвращает данные через RecipeSerializer."""
